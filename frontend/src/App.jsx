@@ -4,6 +4,10 @@ import UploadForm from "./components/UploadForm";
 import QuestionForm from "./components/QuestionForm";
 import PredictionForm from "./components/PredictionForm";
 
+function formatRisk(risk, neededLabs) {
+  return risk === null ? `Needs ${neededLabs}` : `${risk}%`;
+}
+
 function App() {
   const [reportData, setReportData] = useState(null);
   const [prediction, setPrediction] = useState(null);
@@ -64,20 +68,32 @@ function App() {
             <div className="prediction-card">
               <h2>Disease Prediction</h2>
 
+              <p className="prediction-note">
+                A rough estimate from a small educational model, not a
+                diagnosis. A low score does not rule anything out.
+              </p>
+
               <div className="risk-item">
                 <strong>Diabetes Risk</strong>
-                <span>{prediction.diabetes_risk}%</span>
+                <span>{formatRisk(prediction.diabetes_risk, "HbA1c or glucose")}</span>
               </div>
 
               <div className="risk-item">
                 <strong>Kidney Risk</strong>
-                <span>{prediction.kidney_risk}%</span>
+                <span>{formatRisk(prediction.kidney_risk, "creatinine")}</span>
               </div>
 
               <div className="risk-item">
                 <strong>Hypertension Risk</strong>
-                <span>{prediction.hypertension_risk}%</span>
+                <span>{formatRisk(prediction.hypertension_risk)}</span>
               </div>
+
+              {prediction.unusable_labs.length > 0 && (
+                <p className="prediction-note">
+                  Not used because the unit or value was not recognised:{" "}
+                  {prediction.unusable_labs.join(", ")}
+                </p>
+              )}
             </div>
           )}
         </div>

@@ -1,8 +1,10 @@
 from dataclasses import dataclass
+from typing import Literal
 
 from pydantic import (
     BaseModel,
-    Field
+    Field,
+    model_validator,
 )
 
 from extraction.schema import LabValue
@@ -42,12 +44,31 @@ class LabResultResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class PredictionRequest(BaseModel):
+    # The models were trained on adults aged 20 and over
+    age: int = Field(..., ge=20, le=120)
+    sex: Literal["male", "female"]
+    systolic_bp: float | None = Field(None, ge=60, le=260)
+    diastolic_bp: float | None = Field(None, ge=30, le=160)
+
+    @model_validator(mode="after")
+    def check_blood_pressure(self):
+        if (self.systolic_bp is None) != (self.diastolic_bp is None):
+            raise ValueError("Enter both blood pressure numbers, or neither.")
+        if self.systolic_bp is not None and self.systolic_bp <= self.diastolic_bp:
+            raise ValueError("The first blood pressure number must be the higher one.")
+        return self
+
+
 class DiseasePredictionResponse(
     BaseModel
 ):
-    diabetes_risk: float
-    kidney_risk: float
-    hypertension_risk: float
+    # None means the report lacks the labs needed for that score
+    diabetes_risk: float | None
+    kidney_risk: float | None
+    hypertension_risk: float | None
+    # Results left out because the unit or value was not recognised
+    unusable_labs: list[str] = []
 
 @dataclass
 class RAGResponse:

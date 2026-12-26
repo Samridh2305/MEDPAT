@@ -7,9 +7,9 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
-    String
+    String,
+    Uuid,
 )
-from sqlalchemy.dialects.mssql import UNIQUEIDENTIFIER
 from sqlalchemy.sql import func
 
 from db.engine import Base
@@ -19,7 +19,7 @@ class Report(Base):
     __tablename__ = "reports"
 
     report_id = Column(
-        UNIQUEIDENTIFIER,
+        Uuid,
         primary_key=True,
         default=uuid.uuid4
     )
@@ -50,7 +50,7 @@ class LabResult(Base):
     )
 
     report_id = Column(
-        UNIQUEIDENTIFIER,
+        Uuid,
         ForeignKey("reports.report_id"),
         nullable=False
     )

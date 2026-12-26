@@ -1,5 +1,15 @@
+from uuid import UUID
+
 from db.engine import SessionLocal
 from db.tables import LabResult
+from exceptions.custom_exceptions import InvalidReportIdException
+
+
+def to_uuid(report_id) -> UUID:
+    try:
+        return UUID(str(report_id))
+    except ValueError as exc:
+        raise InvalidReportIdException() from exc
 
 
 class LabResultRepository:
@@ -11,7 +21,7 @@ class LabResultRepository:
     ):
         with SessionLocal() as session:
             row = LabResult(
-                report_id=report_id,
+                report_id=to_uuid(report_id),
                 raw_name=lab_value.raw_name,
                 normalized_name=lab_value.normalized_name,
                 value=lab_value.value,
@@ -33,7 +43,7 @@ class LabResultRepository:
         with SessionLocal() as session:
             rows = [
                 LabResult(
-                    report_id=report_id,
+                    report_id=to_uuid(report_id),
                     raw_name=lab.raw_name,
                     normalized_name=lab.normalized_name,
                     value=lab.value,
@@ -57,7 +67,7 @@ class LabResultRepository:
             return (
                 session.query(LabResult)
                 .filter(
-                    LabResult.report_id == report_id
+                    LabResult.report_id == to_uuid(report_id)
                 )
                 .all()
             )

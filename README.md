@@ -13,55 +13,64 @@ This project is educational only. It must not be used as a diagnosis or replacem
 
 ## Quick start
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-lite.txt
-$env:OPENAI_API_KEY="your_api_key"
-$env:DATABASE_URL="mssql+pyodbc://@localhost/MedicalReports?driver=ODBC+Driver+18+for+SQL+Server&trusted_connection=yes&TrustServerCertificate=yes"
-alembic upgrade head
-uvicorn main:app --reload
-```
+You need Python 3.12 and Node.js 20.19+ or 22.12+. Run these from the project folder.
 
-Open the API docs at `http://127.0.0.1:8000/docs`.
+macOS / Linux:
 
-For the full deep-learning embedding setup, install:
-
-```powershell
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-## LLM setup
-
-```powershell
-$env:OPENAI_API_KEY="your_api_key"
-$env:OPENAI_MODEL="gpt-4.1-mini"
+python scripts/setup_openmp_macos.py   # macOS only; not needed if you have libomp
+cp .env.example .env                   # then add your OPENAI_API_KEY
+alembic upgrade head
 uvicorn main:app --reload
 ```
 
-`OPENAI_MODEL` is optional. The default is `gpt-4.1-mini`.
-
-## SQL Server setup
-
-Report text is stored in the SQL Server `reports` table defined in [db/tables.py](C:/Users/Samridh/PycharmProjects/MEDPAT/db/tables.py).
-
-Set `DATABASE_URL` if you want to override the default connection in [db/engine.py](C:/Users/Samridh/PycharmProjects/MEDPAT/db/engine.py):
+Windows (PowerShell):
 
 ```powershell
-$env:DATABASE_URL="mssql+pyodbc://@localhost/MedicalReports?driver=ODBC+Driver+18+for+SQL+Server&trusted_connection=yes&TrustServerCertificate=yes"
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env            # then add your OPENAI_API_KEY
 alembic upgrade head
+uvicorn main:app --reload
 ```
 
-The migration creates this table:
+The first start downloads two small language models from Hugging Face. API docs are at `http://127.0.0.1:8000/docs`.
 
-```sql
-CREATE TABLE reports (
-    report_id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
-    filename NVARCHAR(255) NOT NULL,
-    text TEXT NOT NULL,
-    created_at DATETIME NULL DEFAULT CURRENT_TIMESTAMP
-);
+In a second terminal, start the web page at `http://localhost:5173`:
+
+```bash
+cd frontend
+npm install
+npm run dev
 ```
+
+Reading reports from images also needs the [Tesseract](https://tesseract-ocr.github.io/) program. Scanned PDFs are not supported yet.
+
+## Settings
+
+Settings are read from `.env`. All are optional except `OPENAI_API_KEY`, which uploads need to extract lab values and questions need for answers.
+
+| Setting | Default |
+|---|---|
+| `OPENAI_API_KEY` | none |
+| `OPENAI_MODEL` | `gpt-4.1-mini` |
+| `OPENAI_EXTRACTION_MODEL` | same as `OPENAI_MODEL` |
+| `DATABASE_URL` | a local SQLite file, `medpat.db` |
+
+To use SQL Server, install Microsoft's ODBC Driver 18 (on macOS, also unixODBC), set `DATABASE_URL` as shown in `.env.example`, and run `alembic upgrade head`.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use a temporary database and never call OpenAI.
 
 ## API endpoints
 
@@ -78,7 +87,9 @@ Response:
 {
   "report_id": "generated_id",
   "filename": "sample_cbc_report.txt",
-  "extracted_text": "Complete Blood Count..."
+  "extracted_values": [
+    {"raw_name": "Glycated Hemoglobin", "normalized_name": "HbA1c", "value": 7.4, "unit": "%"}
+  ]
 }
 ```
 
@@ -90,15 +101,31 @@ curl.exe -X POST "http://127.0.0.1:8000/questions" `
   -d "{\"report_id\":\"generated_id\",\"question\":\"Explain this report simply\"}"
 ```
 
+### Estimate disease risk
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/reports/generated_id/predict" `
+  -H "Content-Type: application/json" `
+  -d "{\"age\":50,\"sex\":\"female\",\"systolic_bp\":118,\"diastolic_bp\":76}"
+```
+
+Blood pressure is optional. A score is `null` when the report lacks the labs it depends on: HbA1c or glucose for diabetes, creatinine or urine albumin/creatinine ratio for kidney disease. `unusable_labs` lists results that were left out because their unit or value was not recognised.
+
+The scores are rough. On held-out data the kidney model finds only about 1 in 5 cases, so a low score does not rule anything out.
+
 ## Project structure
 
 ```text
-main.py                       FastAPI app and API endpoints
-medpat/report_parser.py        PDF, text, and OCR extraction
-medpat/sql_report_repository.py SQL Server report storage
-medpat/embeddings.py           Deep-learning embeddings plus offline fallback
-medpat/rag.py                  ChromaDB-backed retrieval pipeline
-medpat/llm.py                  OpenAI answer generation
-knowledge_base/lab_tests.md    Starter medical context
-examples/sample_cbc_report.txt Demo report
+main.py               FastAPI app and API endpoints
+common/               Settings, logging, and lab test names
+db/, alembic/         Database tables and migrations
+extraction/           Lab value extraction and test-name matching
+llm/                  OpenAI client and prompts
+medpat/               Report reading, storage, and knowledge-base search
+ml/services/          Unit conversion, model features, and prediction
+ml/scripts/, ml/training/  Dataset building and model training
+knowledge_base/       Medical reference notes used to answer questions
+frontend/             React web page
+examples/             Made-up sample report
+tests/                Automated tests
 ```

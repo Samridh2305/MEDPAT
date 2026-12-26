@@ -1,0 +1,20 @@
+SAMPLE LABORATORY REPORT (made-up data, not a real patient)
+
+COMPLETE BLOOD COUNT
+Test                      Result   Unit          Reference Range
+Hemoglobin                10.8     g/dL          12.0 - 15.5
+RBC Count                 4.10     million/uL    3.80 - 5.10
+Total Leucocyte Count     7200     cells/cumm    4000 - 11000
+Platelet Count            250      10^3/uL       150 - 400
+MCV                       78       fL            80 - 100
+MCHC                      31.5     g/dL          32.0 - 36.0
+
+BIOCHEMISTRY
+Fasting Glucose           148      mg/dL         70 - 99
+Glycated Hemoglobin       7.4      %             4.0 - 5.6
+Serum Creatinine          0.9      mg/dL         0.6 - 1.1
+Blood Urea Nitrogen       14       mg/dL         7 - 20
+Total Cholesterol         212      mg/dL         0 - 200
+HDL Cholesterol           42       mg/dL         40 - 60
+LDL Cholesterol           138      mg/dL         0 - 100
+Triglycerides             176      mg/dL         0 - 150

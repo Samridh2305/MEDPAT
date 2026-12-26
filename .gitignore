@@ -6,3 +6,11 @@ __pycache__/
 chroma_db/
 *.log
 .env
+
+# Local database
+*.db
+
+# Tests, frontend, OS
+.pytest_cache/
+node_modules/
+.DS_Store

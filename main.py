@@ -30,11 +30,12 @@ from medpat.schema import (
     AskQuestionResponse,
     LabResultResponse,
     DiseasePredictionResponse,
+    PredictionRequest,
 )
 from medpat.sql_report_repository import SQLReportRepository
 from ml.services.build_features import (
     build_prediction_features,
-    labs_to_feature_dict
+    labs_to_features
 )
 from ml.services.prediction import predict_diseases
 
@@ -240,6 +241,7 @@ def get_report_labs(
 )
 def predict_report_diseases(
     report_id: str,
+    patient: PredictionRequest,
 ):
 
     labs = (
@@ -255,13 +257,14 @@ def predict_report_diseases(
             detail="No lab values found."
         )
 
-    lab_dict = labs_to_feature_dict(
+    lab_values, unusable_labs = labs_to_features(
         labs
     )
 
     features = (
         build_prediction_features(
-            lab_dict
+            lab_values,
+            **patient.model_dump(),
         )
     )
 
@@ -270,5 +273,6 @@ def predict_report_diseases(
     )
 
     return DiseasePredictionResponse(
-        **predictions
+        **predictions,
+        unusable_labs=unusable_labs,
     )

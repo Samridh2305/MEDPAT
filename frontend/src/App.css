@@ -103,6 +103,7 @@ hr {
   justify-content: space-between;
   padding: 12px 0;
   border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
 }
 
 .risk-item:last-child {
@@ -148,4 +149,42 @@ input[type="text"]::placeholder {
 
 input[type="file"] {
   margin-right: 10px;
+}
+
+.patient-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.patient-fields label {
+  color: #334155;
+  font-size: 0.9rem;
+}
+
+.patient-fields input,
+.patient-fields select {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0 10px;
+  margin-top: 4px;
+  background-color: white;
+  color: #1e293b;
+  color-scheme: light;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.form-error {
+  margin-top: 10px;
+  color: #b91c1c;
+}
+
+.prediction-note {
+  color: #475569;
+  font-size: 0.9rem;
+  margin: 8px 0;
 }

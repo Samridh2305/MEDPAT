@@ -12,11 +12,22 @@ from llm.prompt import (
 class LLMClient:
 
     def __init__(self):
-        self.client = OpenAI(
-            api_key=settings.OPENAI_API_KEY
-        )
+        self._client = None
         self.model = settings.OPENAI_MODEL
         self.extraction_model=settings.OPENAI_EXTRACTION_MODEL
+
+    @property
+    def client(self) -> OpenAI:
+        """Created on first use, so the app can start without a key."""
+        if self._client is None:
+            if not settings.OPENAI_API_KEY:
+                raise RuntimeError(
+                    "OPENAI_API_KEY is not set. Add it to the .env file."
+                )
+            self._client = OpenAI(
+                api_key=settings.OPENAI_API_KEY
+            )
+        return self._client
 
     def generate(
             self,

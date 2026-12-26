@@ -17,6 +17,9 @@ Rules:
 - Do not diagnose.
 - Return only structured data.
 - If a field is missing, return null.
+- Copy raw_name and unit exactly as printed, and do not convert values.
+- If a test was done on urine or anything other than blood, start raw_name
+  with that specimen, e.g. "Urine Glucose".
 """
 
 def build_extraction_prompt(
