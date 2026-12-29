@@ -68,12 +68,12 @@ def test_size_limit(monkeypatch):
 
 
 def test_images_are_read(monkeypatch):
-    monkeypatch.setattr(pytesseract, "image_to_string", lambda image, timeout: "Hemoglobin 14")
+    monkeypatch.setattr(pytesseract, "image_to_string", lambda image, **_: "Hemoglobin 14")
     assert read("PHOTO.PNG", png()) == "Hemoglobin 14"
 
 
 def test_missing_tesseract_is_explained(monkeypatch):
-    def missing(image, timeout):
+    def missing(image, **_):
         raise pytesseract.TesseractNotFoundError()
 
     monkeypatch.setattr(pytesseract, "image_to_string", missing)
@@ -102,7 +102,7 @@ def scan(*pages):
 def test_only_scanned_pages_use_ocr(monkeypatch):
     seen = []
 
-    def ocr(image, timeout):
+    def ocr(image, **_):
         seen.append(image.size)
         return f"scanned page {len(seen)}"
 
@@ -130,7 +130,7 @@ def test_too_many_scanned_pages(monkeypatch):
 
 
 def test_ocr_that_takes_too_long_is_explained(monkeypatch):
-    def slow(image, timeout):
+    def slow(image, **_):
         raise RuntimeError("Tesseract process timeout")
 
     monkeypatch.setattr(pytesseract, "image_to_string", slow)
@@ -166,7 +166,7 @@ def test_real_ocr_keeps_each_value_beside_its_test_name():
     for name, value, _ in rows:
         assert any(
             line.startswith(name) and value in line for line in lines
-        ), lines
+        ), f"{name} {value} not on one line in:\n" + "\n".join(lines)
 
 
 @pytest.fixture

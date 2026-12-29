@@ -29,6 +29,9 @@ MIN_PAGE_TEXT = 50
 SCAN_DPI = 300
 MAX_SCAN_PIXELS = 4500  # longest side; stops oversized pages using up memory
 OCR_TIMEOUT_SECONDS = 60
+# Read the page as one block, row by row. By default Tesseract may read a table
+# column by column, which separates each value from its test name.
+OCR_CONFIG = "--psm 6"
 
 # PDFium cannot be used from two threads at once
 _pdfium_lock = threading.Lock()
@@ -146,7 +149,9 @@ def extract_image_text(data: bytes) -> str:
 
 def read_image_text(image: Image.Image) -> str:
     try:
-        return pytesseract.image_to_string(image, timeout=OCR_TIMEOUT_SECONDS)
+        return pytesseract.image_to_string(
+            image, config=OCR_CONFIG, timeout=OCR_TIMEOUT_SECONDS
+        )
     except pytesseract.TesseractNotFoundError as exc:
         raise ImageReadingUnavailableException() from exc
     except RuntimeError as exc:  # Tesseract failed or ran out of time
