@@ -1,6 +1,5 @@
 """Runs the real app and database code. Only the OpenAI calls are faked."""
 import pytest
-from fastapi.testclient import TestClient
 
 from extraction.schema import ExtractedReport, LabValue
 
@@ -13,11 +12,6 @@ def report(*labs):
                  reference_range=None, low_ref=None, high_ref=None)
         for name, value, unit in labs
     ])
-
-
-@pytest.fixture
-def client(main):
-    return TestClient(main.app)
 
 
 def upload(client, main, monkeypatch, *labs):
@@ -67,8 +61,11 @@ def test_unusable_labs_are_reported(client, main, monkeypatch):
     {"diastolic_bp": None},
     {"systolic_bp": 70, "diastolic_bp": 90},
 ])
-def test_bad_patient_details_are_rejected(client, change):
-    response = client.post("/reports/x/predict", json={**PATIENT, **change})
+def test_bad_patient_details_are_rejected(client, main, monkeypatch, change):
+    body = upload(client, main, monkeypatch, ("Hemoglobin", 14, "g/dL"))
+    response = client.post(
+        f"/reports/{body['report_id']}/predict", json={**PATIENT, **change}
+    )
     assert response.status_code == 422
 
 

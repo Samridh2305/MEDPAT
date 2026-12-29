@@ -60,6 +60,8 @@ Settings are read from `.env`. All are optional except `OPENAI_API_KEY`, which u
 | `OPENAI_MODEL` | `gpt-4.1-mini` |
 | `OPENAI_EXTRACTION_MODEL` | same as `OPENAI_MODEL` |
 | `DATABASE_URL` | a local SQLite file, `medpat.db` |
+| `CORS_ALLOW_ORIGINS` | `http://localhost:5173`, the web page's address |
+| `COOKIE_SECURE` | `false`; set to `true` when served over https |
 
 To use SQL Server, install Microsoft's ODBC Driver 18 (on macOS, also unixODBC), set `DATABASE_URL` as shown in `.env.example`, and run `alembic upgrade head`.
 
@@ -72,12 +74,30 @@ pytest
 
 The tests use a temporary database and never call OpenAI.
 
+## Accounts
+
+Every report belongs to the account that uploaded it, and nobody else can open it. Sign-in lasts 7 days. After updating from a version without accounts, run `alembic upgrade head`; reports saved before then have no owner and can no longer be opened.
+
+There is no password reset or email confirmation yet.
+
 ## API endpoints
+
+### Sign in
+
+All report endpoints need a signed-in user, and return 401 otherwise. Register once (or use `/auth/login` later) and keep the cookie for the other requests:
+
+```powershell
+curl.exe -c cookies.txt -X POST "http://127.0.0.1:8000/auth/register" `
+  -H "Content-Type: application/json" `
+  -d "{\"email\":\"you@example.com\",\"password\":\"at-least-8-characters\"}"
+```
+
+`/auth/me` returns the signed-in user and `/auth/logout` ends the session. The cookie file gives access to your reports: do not share or commit it.
 
 ### Upload a report
 
 ```powershell
-curl.exe -X POST "http://127.0.0.1:8000/reports" `
+curl.exe -b cookies.txt -X POST "http://127.0.0.1:8000/reports" `
   -F "file=@examples/sample_cbc_report.txt"
 ```
 
@@ -99,7 +119,7 @@ If the lab values cannot be read, the report is still saved and `extraction_erro
 ### Ask a question
 
 ```powershell
-curl.exe -X POST "http://127.0.0.1:8000/questions" `
+curl.exe -b cookies.txt -X POST "http://127.0.0.1:8000/questions" `
   -H "Content-Type: application/json" `
   -d "{\"report_id\":\"generated_id\",\"question\":\"Explain this report simply\"}"
 ```
@@ -107,7 +127,7 @@ curl.exe -X POST "http://127.0.0.1:8000/questions" `
 ### Estimate disease risk
 
 ```powershell
-curl.exe -X POST "http://127.0.0.1:8000/reports/generated_id/predict" `
+curl.exe -b cookies.txt -X POST "http://127.0.0.1:8000/reports/generated_id/predict" `
   -H "Content-Type: application/json" `
   -d "{\"age\":50,\"sex\":\"female\",\"systolic_bp\":118,\"diastolic_bp\":76}"
 ```

@@ -1,5 +1,7 @@
 import "./App.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import api, { SIGNED_OUT_EVENT } from "./api/medpatapi";
+import AuthForm from "./components/AuthForm";
 import UploadForm from "./components/UploadForm";
 import QuestionForm from "./components/QuestionForm";
 import PredictionForm from "./components/PredictionForm";
@@ -19,6 +21,9 @@ function formatKidney(kidney) {
 }
 
 function App() {
+  // undefined while checking, null when signed out
+  const [user, setUser] = useState(undefined);
+  const [notice, setNotice] = useState("");
   const [reportData, setReportData] = useState(null);
   const [prediction, setPrediction] = useState(null);
 
@@ -29,8 +34,54 @@ function App() {
     setPrediction(null);
   };
 
+  const showSignIn = (message) => {
+    setUser(null);
+    setNotice(message);
+    setReportData(null);
+    setPrediction(null);
+  };
+
+  useEffect(() => {
+    const handleSessionEnd = () =>
+      showSignIn("Your session has ended. Please sign in again.");
+
+    window.addEventListener(SIGNED_OUT_EVENT, handleSessionEnd);
+
+    api
+      .get("/auth/me")
+      .then((response) => setUser(response.data))
+      .catch(() => setUser(null));
+
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, handleSessionEnd);
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await api.post("/auth/logout");
+      showSignIn("");
+    } catch {
+      alert("Could not sign out. Is the backend running?");
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="app-container">
+        <h1 className="title">MEDPAT</h1>
+        {user === null && <AuthForm notice={notice} onSignedIn={setUser} />}
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
+      <div className="account-bar">
+        <span>{user.email}</span>
+        <button className="link-button" onClick={handleSignOut}>
+          Sign out
+        </button>
+      </div>
+
       <h1 className="title">MEDPAT</h1>
 
       <UploadForm setReportData={handleReportUpload} />

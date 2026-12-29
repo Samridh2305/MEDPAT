@@ -17,6 +17,11 @@ The frontend communicates with the FastAPI backend through REST APIs.
 
 ## Features
 
+### Accounts
+
+* Create an account, sign in and sign out
+* Only show reports to the account that uploaded them
+
 ### Report Upload
 
 * Upload PDF, PNG, JPG or TXT medical reports up to 10 MB
@@ -58,6 +63,7 @@ src/
 ├── api/
 │   └── medpatapi.js
 ├── components/
+│   ├── AuthForm.jsx
 │   ├── UploadForm.jsx
 │   ├── QuestionForm.jsx
 │   └── PredictionForm.jsx
@@ -118,6 +124,7 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: "http://localhost:8000",
+  withCredentials: true, // send the sign-in cookie
 });
 
 export default api;
@@ -155,12 +162,13 @@ npm run lint
 
 ## MEDPAT Workflow
 
-1. Upload a medical report.
-2. Backend extracts report text and laboratory values.
-3. Extracted results are displayed in the UI.
-4. Users can ask questions about their report.
-5. AI generates explanations using Retrieval-Augmented Generation (RAG).
-6. Disease prediction models estimate health risks based on extracted values.
+1. Sign in or create an account.
+2. Upload a medical report.
+3. Backend extracts report text and laboratory values.
+4. Extracted results are displayed in the UI.
+5. Users can ask questions about their report.
+6. AI generates explanations using Retrieval-Augmented Generation (RAG).
+7. Disease prediction models estimate health risks based on extracted values.
 
 ---
 

@@ -7,7 +7,6 @@ from types import SimpleNamespace
 import openai
 import pytest
 import pytesseract
-from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfWriter
 
@@ -169,11 +168,6 @@ def test_real_ocr_keeps_each_value_beside_its_test_name():
         ), f"{name} {value} not on one line in:\n" + "\n".join(lines)
 
 
-@pytest.fixture
-def client(main):
-    return TestClient(main.app)
-
-
 def upload(client, name="r.txt", data=b"Hemoglobin 14"):
     return client.post("/reports", files={"file": (name, data)})
 
@@ -184,12 +178,16 @@ def test_rejected_file_reaches_the_user_as_a_message(client):
     assert "Upload a PDF" in response.json()["detail"]
 
 
-def test_missing_key_is_reported_and_the_report_is_kept(client, main):
+def test_missing_key_is_reported_and_the_report_is_kept(client):
     body = upload(client).json()
 
     assert body["extracted_values"] == []
     assert "OPENAI_API_KEY" in body["extraction_error"]
-    assert main.report_repository.get(body["report_id"]).text == "Hemoglobin 14"
+    # Asking about it gets as far as needing the key, so the report was found
+    answer = client.post(
+        "/questions", json={"report_id": body["report_id"], "question": "?"}
+    )
+    assert "OPENAI_API_KEY" in answer.json()["detail"]
 
 
 @pytest.mark.parametrize("error, message", [

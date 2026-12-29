@@ -20,10 +20,13 @@ class Settings:
     OPENAI_EXTRACTION_MODEL = os.getenv("OPENAI_EXTRACTION_MODEL") or OPENAI_MODEL
     DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'medpat.db'}"
 
-    CORS_ALLOW_ORIGINS: List[str] = ["*"]
-    CORS_ALLOW_METHODS: List[str] = ["*"]
-    CORS_ALLOW_HEADERS: List[str] = ["*"]
-    CORS_ALLOW_CREDENTIALS: bool = True
+    # Web pages allowed to use the API with a user's sign-in cookie
+    CORS_ALLOW_ORIGINS: List[str] = [
+        origin.strip() for origin in
+        (os.getenv("CORS_ALLOW_ORIGINS") or "http://localhost:5173").split(",")
+    ]
+    # Must be true when served over https, so the cookie is never sent over http
+    COOKIE_SECURE = (os.getenv("COOKIE_SECURE") or "").lower() == "true"
 
     RAW_DATA_DIR = _path("RAW_DATA_DIR", "ml/data/raw")
     PROCESSED_DATA_DIR = _path("PROCESSED_DATA_DIR", "ml/data/processed")

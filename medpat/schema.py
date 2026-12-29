@@ -1,13 +1,38 @@
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
     Field,
+    StringConstraints,
     model_validator,
 )
 
 from extraction.schema import LabValue
+
+
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    ),
+]
+
+
+class SignInRequest(BaseModel):
+    email: Email
+    password: str = Field(..., max_length=128)
+
+
+class RegisterRequest(SignInRequest):
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class UserResponse(BaseModel):
+    email: str
 
 
 class UploadReportResponse(BaseModel):

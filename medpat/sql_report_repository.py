@@ -23,12 +23,13 @@ class StoredReport:
 
 class SQLReportRepository:
 
-    def save(self, filename: str, text: str) -> StoredReport:
+    def save(self, user_id: UUID, filename: str, text: str) -> StoredReport:
 
         try:
             with SessionLocal() as session:
 
                 db_report = Report(
+                    user_id=user_id,
                     filename=filename,
                     text=text,
                 )
@@ -42,7 +43,8 @@ class SQLReportRepository:
         except SQLAlchemyError as exc:
             raise DatabaseSaveException() from exc
 
-    def get(self, report_id: str) -> StoredReport:
+    def get(self, report_id: str, user_id: UUID) -> StoredReport:
+        """Return a report, but only to its owner."""
 
         try:
             report_uuid = UUID(report_id)
@@ -58,7 +60,9 @@ class SQLReportRepository:
                     report_uuid,
                 )
 
-                if db_report is None:
+                # Say "not found" for someone else's report too, so as not to
+                # confirm that it exists
+                if db_report is None or db_report.user_id != user_id:
                     raise ReportNotFoundException()
 
                 return to_stored_report(db_report)

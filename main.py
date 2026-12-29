@@ -1,6 +1,7 @@
 import os
 
 from fastapi import (
+    Depends,
     FastAPI,
     File,
     HTTPException,
@@ -9,6 +10,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from openai import OpenAIError
 
+from common.config import settings
 from common.logger_config import logger
 from exceptions.custom_exceptions import AppException
 from exceptions.exception_handlers import app_exception_handler
@@ -16,6 +18,7 @@ from extraction.lab_metric_extraction import process_uploaded_report
 from extraction.lab_repository import LabResultRepository
 from extraction.schema import LabValue
 from llm.service import LLMClient, MissingAPIKeyError
+from medpat.auth import CurrentUser, current_user, router as auth_router
 from medpat.embeddings import EmbeddingModel
 from medpat.rag import (
     load_knowledge_base,
@@ -33,7 +36,7 @@ from medpat.schema import (
     DiseasePredictionResponse,
     PredictionRequest,
 )
-from medpat.sql_report_repository import SQLReportRepository
+from medpat.sql_report_repository import SQLReportRepository, StoredReport
 from ml.services.build_features import (
     build_prediction_features,
     labs_to_features
@@ -51,7 +54,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("CORS_ALLOW_ORIGINS", "*").split(","),
+    allow_origins=settings.CORS_ALLOW_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -61,6 +64,8 @@ app.add_exception_handler(
     AppException,
     app_exception_handler,
 )
+
+app.include_router(auth_router)
 
 chunks = load_knowledge_base()
 
@@ -84,6 +89,14 @@ report_repository = SQLReportRepository()
 lab_result_repository = LabResultRepository()
 
 
+def owned_report(
+        report_id: str,
+        user: CurrentUser = Depends(current_user),
+) -> StoredReport:
+    """Endpoint dependency: the report in the URL, if the user owns it."""
+    return report_repository.get(report_id, user.user_id)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -94,7 +107,8 @@ def health() -> dict[str, str]:
     response_model=UploadReportResponse,
 )
 def upload_report(
-        file: UploadFile = File(...)
+        file: UploadFile = File(...),
+        user: CurrentUser = Depends(current_user),
 ) -> UploadReportResponse:
     report_text = extract_text_from_upload(
         uploaded_file=file.file,
@@ -103,6 +117,7 @@ def upload_report(
 
     try:
         report = report_repository.save(
+            user_id=user.user_id,
             filename=file.filename,
             text=report_text,
         )
@@ -168,10 +183,12 @@ def extract_and_save_labs(
 )
 def ask_question(
         payload: AskQuestionRequest,
+        user: CurrentUser = Depends(current_user),
 ) -> AskQuestionResponse:
     try:
         report = report_repository.get(
-            payload.report_id
+            payload.report_id,
+            user.user_id,
         )
         labs = lab_result_repository.get_by_report_id(
             payload.report_id
@@ -218,10 +235,10 @@ def ask_question(
     response_model=list[LabResultResponse],
 )
 def get_report_labs(
-    report_id: str,
+    report: StoredReport = Depends(owned_report),
 ):
     labs = lab_result_repository.get_by_report_id(
-        report_id
+        report.report_id
     )
 
     if not labs:
@@ -237,14 +254,14 @@ def get_report_labs(
     response_model=DiseasePredictionResponse,
 )
 def predict_report_diseases(
-    report_id: str,
     patient: PredictionRequest,
+    report: StoredReport = Depends(owned_report),
 ):
 
     labs = (
         lab_result_repository
         .get_by_report_id(
-            report_id
+            report.report_id
         )
     )
 

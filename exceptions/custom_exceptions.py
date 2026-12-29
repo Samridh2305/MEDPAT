@@ -43,3 +43,23 @@ class ImageReadingUnavailableException(AppException):
         "Reading scans and images is not set up on this server: Tesseract is "
         "not installed. Upload a PDF with selectable text, or a text file."
     )
+
+
+class NotSignedInException(AppException):
+    status_code = 401
+    detail = "Please sign in."
+
+
+class WrongPasswordException(AppException):
+    status_code = 401
+    detail = "Wrong email or password."
+
+
+class TooManySignInsException(AppException):
+    status_code = 429
+    detail = "Too many wrong passwords. Please try again in 15 minutes."
+
+
+class EmailTakenException(AppException):
+    status_code = 409
+    detail = "There is already an account with this email. Sign in instead."
