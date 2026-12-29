@@ -48,7 +48,7 @@ npm install
 npm run dev
 ```
 
-Reading reports from images also needs the [Tesseract](https://tesseract-ocr.github.io/) program. Scanned PDFs are not supported yet.
+Photos and scanned PDFs (up to 20 scanned pages) also need the [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) program. OCR can misread digits, so check the values against the report.
 
 ## Settings
 
@@ -94,7 +94,7 @@ Response:
 }
 ```
 
-If the lab values cannot be read, the report is still saved and `extraction_error` says why. Files must be PDF, PNG, JPG or TXT, up to 10 MB. Others are rejected with a `detail` message: 413 (too large), 415 (wrong type), 422 (unreadable or no text) or 503 (Tesseract is not installed).
+If the lab values cannot be read, the report is still saved and `extraction_error` says why. Files must be PDF, PNG, JPG or TXT, up to 10 MB. Others are rejected with a `detail` message: 413 (too large), 415 (wrong type), 422 (unreadable, no text, or too many scanned pages) or 503 (Tesseract is not installed).
 
 ### Ask a question
 

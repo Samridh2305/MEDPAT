@@ -63,6 +63,13 @@ function App() {
             )
           )}
 
+          {hasLabs && (
+            <p className="prediction-note">
+              Check these against your report. Values can be misread,
+              especially from scans and photos.
+            </p>
+          )}
+
           <div className="labs-grid">
             {reportData.extracted_values?.map((lab, index) => (
               <div key={index} className="lab-card">

@@ -26,6 +26,7 @@ langchain-core==1.4.0
 langchain-text-splitters==1.1.2
 
 pypdf==6.12.1
+pypdfium2==5.16.1
 pytesseract==0.3.13
 pillow==13.0.0
 rapidfuzz==3.14.5

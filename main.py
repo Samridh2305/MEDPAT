@@ -93,7 +93,7 @@ def health() -> dict[str, str]:
     "/reports",
     response_model=UploadReportResponse,
 )
-async def upload_report(
+def upload_report(
         file: UploadFile = File(...)
 ) -> UploadReportResponse:
     report_text = extract_text_from_upload(

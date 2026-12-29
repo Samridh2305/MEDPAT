@@ -1,7 +1,9 @@
 import io
+import threading
 from pathlib import Path
 from typing import BinaryIO
 
+import pypdfium2 as pdfium
 import pytesseract
 from PIL import Image
 from pypdf import PdfReader
@@ -18,6 +20,18 @@ from exceptions.custom_exceptions import (
 # Keep in step with frontend/src/components/UploadForm.jsx
 MAX_UPLOAD_MB = 10
 IMAGE_TYPES = (".png", ".jpg", ".jpeg")
+
+# Reading a scanned page takes seconds, so very long scans are refused
+MAX_SCANNED_PAGES = 20
+# A page with less text than this is treated as a scan. Scans often carry a
+# little real text, such as a page number or a stamp.
+MIN_PAGE_TEXT = 50
+SCAN_DPI = 300
+MAX_SCAN_PIXELS = 4500  # longest side; stops oversized pages using up memory
+OCR_TIMEOUT_SECONDS = 60
+
+# PDFium cannot be used from two threads at once
+_pdfium_lock = threading.Lock()
 
 
 def extract_text_from_upload(
@@ -53,11 +67,7 @@ def extract_text_from_upload(
         text = extract_plain_text(data)
 
     if not text.strip():
-        raise ReportExtractionException(
-            "No text was found in this PDF. If it is a scan, upload a photo or "
-            "screenshot of it (PNG or JPG) instead."
-            if extension == ".pdf" else "No text was found in this file."
-        )
+        raise ReportExtractionException("No text was found in this file.")
 
     return text
 
@@ -73,7 +83,7 @@ def extract_plain_text(data: bytes) -> str:
 def extract_pdf_text(data: bytes) -> str:
     try:
         pages = [
-            page.extract_text()
+            page.extract_text() or ""
             for page in PdfReader(io.BytesIO(data)).pages
         ]
     except FileNotDecryptedError as exc:
@@ -86,7 +96,39 @@ def extract_pdf_text(data: bytes) -> str:
             "This PDF could not be read. It may be damaged."
         ) from exc
 
-    return "\n\n".join(text for text in pages if text)
+    scanned = [
+        number for number, text in enumerate(pages)
+        if len(text.strip()) < MIN_PAGE_TEXT
+    ]
+    if len(scanned) > MAX_SCANNED_PAGES:
+        raise ReportExtractionException(
+            f"This PDF has {len(scanned)} scanned pages. The limit is "
+            f"{MAX_SCANNED_PAGES}. Upload only the pages with your results."
+        )
+
+    for number in scanned:
+        image = render_pdf_page(data, number)
+        darkest, lightest = image.getextrema()
+        if darkest == lightest:
+            continue  # blank page
+        # Keep the page's own text if OCR finds less
+        pages[number] = max(pages[number], read_image_text(image), key=len)
+
+    return "\n\n".join(text for text in pages if text.strip())
+
+
+def render_pdf_page(data: bytes, number: int) -> Image.Image:
+    """Return one page as a greyscale image."""
+    try:
+        with _pdfium_lock, pdfium.PdfDocument(data) as document:
+            page = document[number]
+            scale = min(SCAN_DPI / 72, MAX_SCAN_PIXELS / max(page.get_size()))
+            # Copied, because the bitmap's memory goes away with the document
+            return page.render(scale=scale, grayscale=True).to_pil().copy()
+    except pdfium.PdfiumError as exc:
+        raise ReportExtractionException(
+            "This PDF could not be read. It may be damaged."
+        ) from exc
 
 
 def extract_image_text(data: bytes) -> str:
@@ -99,10 +141,16 @@ def extract_image_text(data: bytes) -> str:
             "PNG or JPG."
         ) from exc
 
+    return read_image_text(image)
+
+
+def read_image_text(image: Image.Image) -> str:
     try:
-        return pytesseract.image_to_string(image)
+        return pytesseract.image_to_string(image, timeout=OCR_TIMEOUT_SECONDS)
     except pytesseract.TesseractNotFoundError as exc:
         raise ImageReadingUnavailableException() from exc
-    except pytesseract.TesseractError as exc:
+    except RuntimeError as exc:  # Tesseract failed or ran out of time
         logger.warning("Tesseract failed: %s", exc)
-        raise ReportExtractionException("This image could not be read.") from exc
+        raise ReportExtractionException(
+            "The text in this scan or image could not be read."
+        ) from exc

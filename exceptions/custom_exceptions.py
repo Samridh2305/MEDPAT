@@ -40,6 +40,6 @@ class UnsupportedFileException(AppException):
 class ImageReadingUnavailableException(AppException):
     status_code = 503
     detail = (
-        "Reading images is not set up on this server: Tesseract is not "
-        "installed. Upload a PDF or text file instead."
+        "Reading scans and images is not set up on this server: Tesseract is "
+        "not installed. Upload a PDF with selectable text, or a text file."
     )

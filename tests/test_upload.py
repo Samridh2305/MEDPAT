@@ -1,11 +1,14 @@
 """Which files are accepted, and what the user is told when one is not."""
 import io
+import os
+import shutil
+from types import SimpleNamespace
 
 import openai
 import pytest
 import pytesseract
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfWriter
 
 from exceptions.custom_exceptions import AppException
@@ -41,7 +44,7 @@ def png():
     ("empty.txt", b"", 422, "empty"),
     ("blank.txt", b" \n ", 422, "No text"),
     ("damaged.pdf", b"not a pdf", 422, "could not be read"),
-    ("scan.pdf", pdf(), 422, "If it is a scan"),
+    ("blank.pdf", pdf(), 422, "No text"),
     ("locked.pdf", pdf("secret"), 422, "password-protected"),
     ("fake.png", b"not an image", 422, "could not be read"),
     ("cut_short.png", png()[:60], 422, "could not be read"),
@@ -65,18 +68,105 @@ def test_size_limit(monkeypatch):
 
 
 def test_images_are_read(monkeypatch):
-    monkeypatch.setattr(pytesseract, "image_to_string", lambda image: "Hemoglobin 14")
+    monkeypatch.setattr(pytesseract, "image_to_string", lambda image, timeout: "Hemoglobin 14")
     assert read("PHOTO.PNG", png()) == "Hemoglobin 14"
 
 
 def test_missing_tesseract_is_explained(monkeypatch):
-    def missing(image):
+    def missing(image, timeout):
         raise pytesseract.TesseractNotFoundError()
 
     monkeypatch.setattr(pytesseract, "image_to_string", missing)
+    for name, data in (("photo.png", png()), ("scan.pdf", scan("Hemoglobin 14"))):
+        with pytest.raises(AppException) as error:
+            read(name, data)
+        assert error.value.status_code == 503
+
+
+def scan(*pages):
+    """A PDF whose pages are pictures of text, as a scanner makes."""
+    images = []
+    for text in pages:
+        image = Image.new("L", (1240, 1754), "white")  # A4 at 150 DPI
+        ImageDraw.Draw(image).multiline_text(
+            (100, 150), text, fill="black", font=ImageFont.load_default(size=32),
+            spacing=20,
+        )
+        images.append(image)
+    buffer = io.BytesIO()
+    images[0].save(buffer, "PDF", resolution=150, save_all=True,
+                   append_images=images[1:])
+    return buffer.getvalue()
+
+
+def test_only_scanned_pages_use_ocr(monkeypatch):
+    seen = []
+
+    def ocr(image, timeout):
+        seen.append(image.size)
+        return f"scanned page {len(seen)}"
+
+    monkeypatch.setattr(pytesseract, "image_to_string", ocr)
+    typed = "Hemoglobin 14 g/dL, typed on a computer and not scanned at all"
+    monkeypatch.setattr(
+        report_parser, "PdfReader",
+        lambda _: SimpleNamespace(pages=[
+            SimpleNamespace(extract_text=lambda text=text: text)
+            for text in ("Page 1", typed, "", None)
+        ]),
+    )
+    # The last page is blank, so there is nothing to read on it
+    text = read("mixed.pdf", scan("a", "b", "c", ""))
+
+    assert text == f"scanned page 1\n\n{typed}\n\nscanned page 2"
+    assert seen == [pytest.approx((2480, 3508), abs=2)] * 2  # A4 at 300 DPI
+
+
+def test_too_many_scanned_pages(monkeypatch):
+    monkeypatch.setattr(report_parser, "MAX_SCANNED_PAGES", 2)
     with pytest.raises(AppException) as error:
-        read("photo.png", png())
-    assert error.value.status_code == 503
+        read("long.pdf", scan("a", "b", "c"))
+    assert "3 scanned pages" in error.value.detail
+
+
+def test_ocr_that_takes_too_long_is_explained(monkeypatch):
+    def slow(image, timeout):
+        raise RuntimeError("Tesseract process timeout")
+
+    monkeypatch.setattr(pytesseract, "image_to_string", slow)
+    with pytest.raises(AppException) as error:
+        read("scan.pdf", scan("Hemoglobin 14"))
+    assert error.value.status_code == 422
+
+
+# Never skipped on GitHub, where the workflow installs Tesseract
+@pytest.mark.skipif(
+    shutil.which("tesseract") is None and not os.getenv("CI"),
+    reason="Tesseract is not installed",
+)
+def test_real_ocr_keeps_each_value_beside_its_test_name():
+    """A value on its own line could be matched to the wrong test."""
+    rows = [
+        ("Hemoglobin", "13.2", "g/dL"),
+        ("Glycated Hemoglobin", "7.4", "%"),
+        ("Serum Creatinine", "0.9", "mg/dL"),
+        ("Total Cholesterol", "212", "mg/dL"),
+    ]
+    image = Image.new("L", (1240, 1754), "white")
+    draw = ImageDraw.Draw(image)
+    for number, row in enumerate(rows):
+        for x, cell in zip((100, 600, 850), row):
+            draw.text((x, 150 + 60 * number), cell, fill="black",
+                      font=ImageFont.load_default(size=32))
+    buffer = io.BytesIO()
+    image.save(buffer, "PDF", resolution=150)
+
+    lines = read("scan.pdf", buffer.getvalue()).splitlines()
+
+    for name, value, _ in rows:
+        assert any(
+            line.startswith(name) and value in line for line in lines
+        ), lines
 
 
 @pytest.fixture
