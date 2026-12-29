@@ -188,3 +188,14 @@ input[type="file"] {
   font-size: 0.9rem;
   margin: 8px 0;
 }
+
+.kidney-summary {
+  color: #475569;
+  font-size: 0.9rem;
+  text-align: left;
+  margin: 8px 0;
+}
+
+.kidney-summary.outside-range {
+  color: #b45309;
+}

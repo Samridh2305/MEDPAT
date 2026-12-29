@@ -55,7 +55,15 @@ def test_upload_then_predict(client, main, monkeypatch):
         scores.append(response.json())
 
     assert scores[0]["diabetes_risk"] < 10 < 80 < scores[1]["diabetes_risk"]
-    assert scores[0]["kidney_risk"] is None
+    assert scores[0]["kidney"] is None
+
+
+def test_kidney_function_is_returned(client, main, monkeypatch):
+    body = upload(client, main, monkeypatch, ("Serum Creatinine", 159, "µmol/L"))
+    response = client.post(f"/reports/{body['report_id']}/predict", json=PATIENT)
+    kidney = response.json()["kidney"]
+    assert (kidney["egfr"], kidney["egfr_category"]) == (34, "G3b")
+    assert kidney["outside_range"] is True
 
 
 def test_unusable_labs_are_reported(client, main, monkeypatch):

@@ -37,6 +37,7 @@ from ml.services.build_features import (
     build_prediction_features,
     labs_to_features
 )
+from ml.services.kidney_function import assess_kidney_function
 from ml.services.prediction import predict_diseases
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -274,5 +275,10 @@ def predict_report_diseases(
 
     return DiseasePredictionResponse(
         **predictions,
+        kidney=assess_kidney_function(
+            lab_values,
+            age=patient.age,
+            sex=patient.sex,
+        ),
         unusable_labs=unusable_labs,
     )

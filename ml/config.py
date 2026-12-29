@@ -49,42 +49,25 @@ CLINICAL_RENAME_MAP = {
     "LBXVIDMS": "vitamin_d",
 }
 
+# The models only use what a report or the patient can provide.
+# Each group is usually present or missing together on a report.
+FEATURE_GROUPS = {
+    "demographics": ["age", "gender"],
+    "blood_pressure": ["avg_sys_bp", "avg_dia_bp"],
+    "blood_count": ["hemoglobin", "rbc", "wbc"],
+    "glucose": ["glucose"],
+    "hba1c": ["hba1c"],
+    "kidney": ["creatinine", "bun"],
+    "albumin": ["albumin"],
+    "cholesterol": ["hdl", "cholesterol"],
+    "ldl_triglycerides": ["triglycerides", "ldl"],
+    "apob": ["apob"],
+    "urine_albumin": ["urine_albumin_creatinine_ratio"],
+    "vitamin_d": ["vitamin_d"],
+}
+
 FEATURES = [
-    # Lab features
-    "hemoglobin",
-    "rbc",
-    "wbc",
-    "glucose",
-    "creatinine",
-    "bun",
-    "albumin",
-    "hba1c",
-    "hdl",
-    "cholesterol",
-
-    # Clinical features (from clinical module)
-    "avg_sys_bp",
-    "avg_dia_bp",
-    "pulse_rate",
-    "hypertension_stage1",
-    "hypertension_stage2",
-
-    "apob",
-    "triglycerides",
-    "ldl",
-    "tg_ldl_ratio",
-
-    "urine_albumin_creatinine_ratio",
-    "urine_osmolality",
-
-    "vitamin_d",
-    "vitamin_d_deficient",
-
-    "activity_score",
-
-    # Demographics
-    "age",
-    "gender",
-    "race",
-
+    feature
+    for group in FEATURE_GROUPS.values()
+    for feature in group
 ]

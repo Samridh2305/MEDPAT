@@ -60,13 +60,22 @@ class PredictionRequest(BaseModel):
         return self
 
 
+class KidneyFunction(BaseModel):
+    # None when the report has no creatinine
+    egfr: int | None
+    egfr_category: str | None
+    urine_albumin_creatinine_ratio: float | None
+    outside_range: bool
+    summary: str
+
+
 class DiseasePredictionResponse(
     BaseModel
 ):
-    # None means the report lacks the labs needed for that score
+    # None means the report lacks the labs needed
     diabetes_risk: float | None
-    kidney_risk: float | None
-    hypertension_risk: float | None
+    hypertension_risk: float
+    kidney: KidneyFunction | None
     # Results left out because the unit or value was not recognised
     unusable_labs: list[str] = []
 

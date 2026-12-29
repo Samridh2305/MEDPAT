@@ -83,11 +83,9 @@ def test_missing_values_stay_blank_instead_of_zero():
         assert math.isnan(row[feature])
 
 
-def test_blood_pressure_and_ratio_features():
+def test_blood_pressure_is_passed_to_the_models():
     row = build_prediction_features(
-        {"triglycerides": 150.0, "ldl": 100.0},
-        age=50, sex="male", systolic_bp=135, diastolic_bp=75,
+        {}, age=50, sex="male", systolic_bp=135, diastolic_bp=75,
     ).iloc[0]
 
-    assert (row["hypertension_stage1"], row["hypertension_stage2"]) == (1, 0)
-    assert row["tg_ldl_ratio"] == 1.5
+    assert (row["avg_sys_bp"], row["avg_dia_bp"]) == (135, 75)

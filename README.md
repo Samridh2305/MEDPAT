@@ -109,9 +109,18 @@ curl.exe -X POST "http://127.0.0.1:8000/reports/generated_id/predict" `
   -d "{\"age\":50,\"sex\":\"female\",\"systolic_bp\":118,\"diastolic_bp\":76}"
 ```
 
-Blood pressure is optional. A score is `null` when the report lacks the labs it depends on: HbA1c or glucose for diabetes, creatinine or urine albumin/creatinine ratio for kidney disease. `unusable_labs` lists results that were left out because their unit or value was not recognised.
+Blood pressure is optional. `diabetes_risk` is `null` without HbA1c or glucose, and `kidney` is `null` without creatinine or a urine albumin/creatinine ratio. `unusable_labs` lists results that were left out because their unit or value was not recognised.
 
-The scores are rough. On held-out data the kidney model finds only about 1 in 5 cases, so a low score does not rule anything out.
+Kidney results are not a prediction: they are the standard CKD-EPI 2021 eGFR and KDIGO categories. The two percentages are rough, and a low score does not rule anything out. On held-out patients (AUC: 0.5 is guessing, 1.0 is perfect):
+
+| Model | AUC |
+|---|---|
+| Diabetes, with HbA1c | 0.95 |
+| Diabetes, with glucose only | 0.90 |
+| Hypertension, with blood pressure | 0.79 |
+| Hypertension, without blood pressure | 0.76 |
+
+To retrain the models, run `python -m ml.training.train_diabetes` and `python -m ml.training.train_hypertension`.
 
 ## Project structure
 

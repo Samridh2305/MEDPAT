@@ -59,8 +59,6 @@ SPECS = {
     "Urine Albumin/Creatinine Ratio": FeatureSpec(
         "urine_albumin_creatinine_ratio", 0, 100000, {
             "mg/g": same, "ug/mg": same, "mg/mmol": times(8.84)}),
-    "Urine Osmolality": FeatureSpec("urine_osmolality", 20, 1600, {
-        "mosm/kg": same, "mosmol/kg": same, "mmol/kg": same}),
     # The training data is in nmol/L; most reports use ng/mL
     "Vitamin D": FeatureSpec("vitamin_d", 2, 1000, {
         "nmol/l": same, "ng/ml": times(2.496)}, default=times(2.496)),

@@ -5,7 +5,17 @@ import QuestionForm from "./components/QuestionForm";
 import PredictionForm from "./components/PredictionForm";
 
 function formatRisk(risk, neededLabs) {
-  return risk === null ? `Needs ${neededLabs}` : `${risk}%`;
+  if (risk === null) return `Needs ${neededLabs}`;
+  // The models are not accurate enough to tell 0.2% from 0.8%
+  if (risk < 1) return "Under 1%";
+  if (risk > 99) return "Over 99%";
+  return `${risk}%`;
+}
+
+function formatKidney(kidney) {
+  if (!kidney) return "Needs creatinine";
+  if (kidney.egfr === null) return "eGFR needs creatinine";
+  return `eGFR ${kidney.egfr} (${kidney.egfr_category})`;
 }
 
 function App() {
@@ -66,11 +76,11 @@ function App() {
 
           {prediction && (
             <div className="prediction-card">
-              <h2>Disease Prediction</h2>
+              <h2>Results</h2>
 
               <p className="prediction-note">
-                A rough estimate from a small educational model, not a
-                diagnosis. A low score does not rule anything out.
+                Educational estimates, not a diagnosis. The percentages come
+                from small models, and a low score does not rule anything out.
               </p>
 
               <div className="risk-item">
@@ -79,14 +89,26 @@ function App() {
               </div>
 
               <div className="risk-item">
-                <strong>Kidney Risk</strong>
-                <span>{formatRisk(prediction.kidney_risk, "creatinine")}</span>
-              </div>
-
-              <div className="risk-item">
                 <strong>Hypertension Risk</strong>
                 <span>{formatRisk(prediction.hypertension_risk)}</span>
               </div>
+
+              <div className="risk-item">
+                <strong>Kidney Function</strong>
+                <span>{formatKidney(prediction.kidney)}</span>
+              </div>
+
+              {prediction.kidney && (
+                <p
+                  className={
+                    prediction.kidney.outside_range
+                      ? "kidney-summary outside-range"
+                      : "kidney-summary"
+                  }
+                >
+                  {prediction.kidney.summary}
+                </p>
+              )}
 
               {prediction.unusable_labs.length > 0 && (
                 <p className="prediction-note">

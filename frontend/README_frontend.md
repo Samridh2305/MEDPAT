@@ -31,7 +31,7 @@ The frontend communicates with the FastAPI backend through REST APIs.
 ### Disease Risk Prediction
 
 * Generate disease risk predictions based on extracted lab values
-* Display diabetes, kidney disease, and hypertension risk percentages
+* Display diabetes and hypertension risk percentages, and kidney function (eGFR)
 
 ### Responsive UI
 
