@@ -27,6 +27,8 @@ The frontend communicates with the FastAPI backend through REST APIs.
 * Upload PDF, PNG, JPG or TXT medical reports up to 10 MB
 * Explain why a file was rejected or its lab values could not be read
 * Receive extracted laboratory values from the backend
+* List saved reports, reopen them or delete them
+* Mark results outside the reference range printed on the report
 * Display report metadata and extracted results
 
 ### AI Question Answering
@@ -65,6 +67,8 @@ src/
 ├── components/
 │   ├── AuthForm.jsx
 │   ├── UploadForm.jsx
+│   ├── LabCard.jsx
+│   ├── SavedReports.jsx
 │   ├── QuestionForm.jsx
 │   └── PredictionForm.jsx
 ├── App.jsx

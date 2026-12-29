@@ -90,6 +90,39 @@ hr {
   font-size: 1.05rem;
 }
 
+.lab-range {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.lab-card.outside-range {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.lab-card.outside-range .lab-value {
+  color: #92400e;
+}
+
+.lab-flag {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #92400e;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.range-summary {
+  margin: 8px 0 16px;
+  color: #92400e;
+  font-size: 0.95rem;
+}
+
 .prediction-card {
   margin-top: 20px;
   padding: 20px;
@@ -225,6 +258,51 @@ button.link-button {
 .auth-form .link-button {
   display: block;
   margin: 12px auto 0;
+}
+
+.report-list {
+  max-height: 320px;
+  overflow-y: auto;
+  list-style: none;
+  text-align: left;
+}
+
+.report-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.95rem;
+}
+
+.report-list li:last-child {
+  border-bottom: none;
+}
+
+.report-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #1e293b;
+}
+
+.report-name small {
+  display: block;
+  color: #64748b;
+}
+
+.report-open {
+  padding: 6px;
+  color: #475569;
+}
+
+button.link-button.danger {
+  color: #b91c1c;
+}
+
+button.link-button:disabled {
+  color: #94a3b8;
 }
 
 .upload-hint {

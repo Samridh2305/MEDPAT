@@ -92,24 +92,3 @@ def normalize_test_name(
         return None, score / 100
 
     return test, score / 100
-
-
-def parse_reference_range(
-    reference_range: str | None,
-) -> tuple[float | None, float | None]:
-
-    if not reference_range:
-        return None, None
-
-    match = re.search(
-        r"(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)",
-        reference_range,
-    )
-
-    if not match:
-        return None, None
-
-    return (
-        float(match.group(1)),
-        float(match.group(2)),
-    )

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import api, { SIGNED_OUT_EVENT } from "./api/medpatapi";
 import AuthForm from "./components/AuthForm";
 import UploadForm from "./components/UploadForm";
+import SavedReports from "./components/SavedReports";
+import LabCard from "./components/LabCard";
 import QuestionForm from "./components/QuestionForm";
 import PredictionForm from "./components/PredictionForm";
 
@@ -26,12 +28,39 @@ function App() {
   const [notice, setNotice] = useState("");
   const [reportData, setReportData] = useState(null);
   const [prediction, setPrediction] = useState(null);
+  const [reports, setReports] = useState([]);
+  const [listError, setListError] = useState("");
+
+  const outsideRange = (reportData?.extracted_values ?? []).filter(
+    (lab) => lab.range_status === "low" || lab.range_status === "high"
+  ).length;
 
   const hasLabs = reportData?.extracted_values.length > 0;
 
-  const handleReportUpload = (data) => {
+  const showReport = (data) => {
     setReportData(data);
     setPrediction(null);
+  };
+
+  const loadReports = () =>
+    api
+      .get("/reports")
+      .then((response) => {
+        setReports(response.data);
+        setListError("");
+      })
+      .catch(() => setListError("Could not load your saved reports."));
+
+  const handleReportUpload = (data) => {
+    showReport(data);
+    if (data) loadReports();
+  };
+
+  const handleReportDeleted = (reportId) => {
+    setReports((current) =>
+      current.filter((report) => report.report_id !== reportId)
+    );
+    if (reportData?.report_id === reportId) showReport(null);
   };
 
   const showSignIn = (message) => {
@@ -39,7 +68,13 @@ function App() {
     setNotice(message);
     setReportData(null);
     setPrediction(null);
+    setReports([]);
+    setListError("");
   };
+
+  useEffect(() => {
+    if (user) loadReports();
+  }, [user]);
 
   useEffect(() => {
     const handleSessionEnd = () =>
@@ -86,6 +121,17 @@ function App() {
 
       <UploadForm setReportData={handleReportUpload} />
 
+      {listError && <p className="form-error" role="alert">{listError}</p>}
+
+      {reports.length > 0 && (
+        <SavedReports
+          reports={reports}
+          openReportId={reportData?.report_id}
+          onOpen={(data) => showReport({ ...data, reopened: true })}
+          onDeleted={handleReportDeleted}
+        />
+      )}
+
       {reportData && (
         <div className="card">
           <h2>Uploaded Report</h2>
@@ -109,7 +155,10 @@ function App() {
           ) : (
             !hasLabs && (
               <p className="prediction-note">
-                No lab values were found in this report.
+                {reportData.reopened
+                  ? "This report has no saved lab values. If they could not " +
+                    "be read when you uploaded it, delete it and upload it again."
+                  : "No lab values were found in this report."}
               </p>
             )
           )}
@@ -121,29 +170,31 @@ function App() {
             </p>
           )}
 
+          {outsideRange > 0 && (
+            <p className="range-summary">
+              {outsideRange} of {reportData.extracted_values.length} results{" "}
+              {outsideRange === 1 ? "is" : "are"} outside the range printed on
+              this report. That does not always mean something is wrong: ask
+              your doctor what it means for you.
+            </p>
+          )}
+
           <div className="labs-grid">
             {reportData.extracted_values?.map((lab, index) => (
-              <div key={index} className="lab-card">
-                <span className="lab-name">
-                  {lab.normalized_name || lab.raw_name}
-                </span>
-
-                <span className="lab-value">
-                  {lab.value} {lab.unit}
-                </span>
-              </div>
+              <LabCard key={index} lab={lab} />
             ))}
           </div>
 
           <hr />
 
-          <QuestionForm reportId={reportData.report_id} />
+          <QuestionForm key={reportData.report_id} reportId={reportData.report_id} />
 
           {hasLabs && (
             <>
               <hr />
 
               <PredictionForm
+                key={reportData.report_id}
                 reportId={reportData.report_id}
                 setPrediction={setPrediction}
               />

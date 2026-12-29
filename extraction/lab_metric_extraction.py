@@ -1,8 +1,6 @@
 from common.lab_test import KNOWN_UNITS
-from extraction.normalizer import (
-    normalize_test_name,
-    parse_reference_range
-)
+from extraction.normalizer import normalize_test_name
+from extraction.reference_range import parse_reference_range
 from extraction.schema import (
     ExtractedReport,
     LabValue
@@ -19,10 +17,9 @@ def enrich_lab_value(
         )
     )
 
-    low_ref, high_ref = (
-        parse_reference_range(
-            lab_value.reference_range
-        )
+    limits = parse_reference_range(
+        lab_value.reference_range,
+        lab_value.unit,
     )
 
     if (
@@ -35,8 +32,8 @@ def enrich_lab_value(
         normalized_name
     )
 
-    lab_value.low_ref = low_ref
-    lab_value.high_ref = high_ref
+    lab_value.low_ref = limits.low if limits else None
+    lab_value.high_ref = limits.high if limits else None
 
     lab_value.confidence = max(
         confidence,

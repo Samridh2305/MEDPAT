@@ -108,13 +108,21 @@ Response:
   "report_id": "generated_id",
   "filename": "sample_cbc_report.txt",
   "extracted_values": [
-    {"raw_name": "Glycated Hemoglobin", "normalized_name": "HbA1c", "value": 7.4, "unit": "%"}
+    {"raw_name": "Glycated Hemoglobin", "normalized_name": "HbA1c", "value": 7.4, "unit": "%", "reference_range": "4.0 - 5.6", "range_status": "high"}
   ],
   "extraction_error": null
 }
 ```
 
+`range_status` compares a result with the range printed on the report: `low`, `normal` or `high`. It is `null` when there is no range or it is ambiguous, such as separate ranges for men and women.
+
 If the lab values cannot be read, the report is still saved and `extraction_error` says why. Files must be PDF, PNG, JPG or TXT, up to 10 MB. Others are rejected with a `detail` message: 413 (too large), 415 (wrong type), 422 (unreadable, no text, or too many scanned pages) or 503 (Tesseract is not installed).
+
+### Saved reports
+
+- `GET /reports` lists your reports, newest first.
+- `GET /reports/{report_id}` opens one, in the same form as the upload response.
+- `DELETE /reports/{report_id}` permanently deletes one and its lab values.
 
 ### Ask a question
 

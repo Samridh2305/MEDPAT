@@ -33,6 +33,8 @@ from medpat.schema import (
     AskQuestionRequest,
     AskQuestionResponse,
     LabResultResponse,
+    LabValueResponse,
+    ReportSummary,
     DiseasePredictionResponse,
     PredictionRequest,
 )
@@ -135,9 +137,13 @@ def upload_report(
     return UploadReportResponse(
         report_id=report.report_id,
         filename=report.filename,
-        extracted_values=lab_values,
+        extracted_values=to_lab_responses(lab_values),
         extraction_error=extraction_error,
     )
+
+
+def to_lab_responses(labs) -> list[LabValueResponse]:
+    return [LabValueResponse.model_validate(lab) for lab in labs]
 
 
 def extract_and_save_labs(
@@ -175,6 +181,42 @@ def extract_and_save_labs(
 
     logger.info("Extracted %s lab values", len(lab_values))
     return lab_values, None
+
+
+@app.get(
+    "/reports",
+    response_model=list[ReportSummary],
+)
+def list_reports(
+        user: CurrentUser = Depends(current_user),
+):
+    return report_repository.list_for_user(user.user_id)
+
+
+@app.get(
+    "/reports/{report_id}",
+    response_model=UploadReportResponse,
+)
+def open_report(
+        report: StoredReport = Depends(owned_report),
+):
+    labs = lab_result_repository.get_by_report_id(report.report_id)
+
+    return UploadReportResponse(
+        report_id=report.report_id,
+        filename=report.filename,
+        extracted_values=to_lab_responses(labs),
+    )
+
+
+@app.delete(
+    "/reports/{report_id}",
+    status_code=204,
+)
+def delete_report(
+        report: StoredReport = Depends(owned_report),
+) -> None:
+    report_repository.delete(report.report_id)
 
 
 @app.post(

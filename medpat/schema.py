@@ -1,13 +1,17 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     StringConstraints,
+    computed_field,
     model_validator,
 )
 
+from extraction.reference_range import RangeStatus, range_status
 from extraction.schema import LabValue
 
 
@@ -35,12 +39,28 @@ class UserResponse(BaseModel):
     email: str
 
 
+class LabValueResponse(LabValue):
+    model_config = ConfigDict(from_attributes=True)
+
+    # Worked out from the printed range each time, not stored
+    @computed_field
+    @property
+    def range_status(self) -> RangeStatus | None:
+        return range_status(self.value, self.unit, self.reference_range)
+
+
 class UploadReportResponse(BaseModel):
     report_id: str
     filename: str
-    extracted_values: list[LabValue] = []
+    extracted_values: list[LabValueResponse] = []
     # Set when the report was saved but its lab values could not be read
     extraction_error: str | None = None
+
+class ReportSummary(BaseModel):
+    report_id: str
+    filename: str
+    created_at: datetime
+
 
 class AskQuestionRequest(BaseModel):
     report_id: str = Field(..., examples=["6f9b0db9-d7f2-45f1-9f2b-4a18d29f8d12"])

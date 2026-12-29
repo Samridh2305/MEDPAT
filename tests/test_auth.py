@@ -33,6 +33,8 @@ def login(client, email, password=PASSWORD):
 def requests_for(report_id):
     """Every request that involves a report."""
     return [
+        ("GET", f"/reports/{report_id}", {}),
+        ("DELETE", f"/reports/{report_id}", {}),
         ("GET", f"/reports/{report_id}/labs", {}),
         ("POST", f"/reports/{report_id}/predict", {"json": PATIENT}),
         ("POST", "/questions", {"json": {"report_id": report_id, "question": "?"}}),
@@ -47,6 +49,7 @@ def test_visitors_cannot_use_reports(client, visitor):
     report_id = upload(client).json()["report_id"]
 
     assert upload(visitor).status_code == 401
+    assert visitor.get("/reports").status_code == 401
     for method, url, extra in requests_for(report_id):
         assert visitor.request(method, url, **extra).status_code == 401
 

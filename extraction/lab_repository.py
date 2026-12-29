@@ -69,5 +69,6 @@ class LabResultRepository:
                 .filter(
                     LabResult.report_id == to_uuid(report_id)
                 )
+                .order_by(LabResult.id)
                 .all()
             )
