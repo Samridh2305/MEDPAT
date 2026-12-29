@@ -6,7 +6,7 @@ Frontend application for MEDPAT, a medical report interpretation and disease ris
 
 The MEDPAT frontend is built using React and Vite. It provides a user-friendly interface for:
 
-* Uploading medical reports (PDFs)
+* Uploading medical reports (PDF, PNG, JPG or TXT, up to 10 MB)
 * Viewing extracted laboratory values
 * Asking questions about uploaded reports using AI-powered analysis
 * Predicting disease risks based on extracted lab results
@@ -19,7 +19,8 @@ The frontend communicates with the FastAPI backend through REST APIs.
 
 ### Report Upload
 
-* Upload PDF medical reports
+* Upload PDF, PNG, JPG or TXT medical reports up to 10 MB
+* Explain why a file was rejected or its lab values could not be read
 * Receive extracted laboratory values from the backend
 * Display report metadata and extracted results
 

@@ -26,3 +26,20 @@ class ReportNotFoundException(AppException):
 class InvalidReportIdException(AppException):
     status_code = 400
     detail = "Invalid report ID."
+
+class FileTooLargeException(AppException):
+    status_code = 413
+    detail = "This file is too large."
+
+
+class UnsupportedFileException(AppException):
+    status_code = 415
+    detail = "This file type is not supported."
+
+
+class ImageReadingUnavailableException(AppException):
+    status_code = 503
+    detail = (
+        "Reading images is not set up on this server: Tesseract is not "
+        "installed. Upload a PDF or text file instead."
+    )

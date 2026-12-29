@@ -14,6 +14,8 @@ class UploadReportResponse(BaseModel):
     report_id: str
     filename: str
     extracted_values: list[LabValue] = []
+    # Set when the report was saved but its lab values could not be read
+    extraction_error: str | None = None
 
 class AskQuestionRequest(BaseModel):
     report_id: str = Field(..., examples=["6f9b0db9-d7f2-45f1-9f2b-4a18d29f8d12"])

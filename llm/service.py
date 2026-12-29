@@ -9,6 +9,10 @@ from llm.prompt import (
 )
 
 
+class MissingAPIKeyError(RuntimeError):
+    pass
+
+
 class LLMClient:
 
     def __init__(self):
@@ -21,7 +25,7 @@ class LLMClient:
         """Created on first use, so the app can start without a key."""
         if self._client is None:
             if not settings.OPENAI_API_KEY:
-                raise RuntimeError(
+                raise MissingAPIKeyError(
                     "OPENAI_API_KEY is not set. Add it to the .env file."
                 )
             self._client = OpenAI(

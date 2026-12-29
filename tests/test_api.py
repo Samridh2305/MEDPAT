@@ -1,14 +1,9 @@
 """Runs the real app and database code. Only the OpenAI calls are faked."""
-from pathlib import Path
-
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from extraction.schema import ExtractedReport, LabValue
 
-ROOT = Path(__file__).resolve().parent.parent
 PATIENT = {"age": 50, "sex": "female", "systolic_bp": 118, "diastolic_bp": 76}
 
 
@@ -18,13 +13,6 @@ def report(*labs):
                  reference_range=None, low_ref=None, high_ref=None)
         for name, value, unit in labs
     ])
-
-
-@pytest.fixture(scope="module")
-def main():
-    command.upgrade(Config(ROOT / "alembic.ini"), "head")
-    import main
-    return main
 
 
 @pytest.fixture
@@ -49,6 +37,7 @@ def test_upload_then_predict(client, main, monkeypatch):
             ("Hemoglobin", 14, "g/dL"),
         )
         assert body["extracted_values"][0]["normalized_name"] == "HbA1c"
+        assert body["extraction_error"] is None
 
         response = client.post(f"/reports/{body['report_id']}/predict", json=PATIENT)
         assert response.status_code == 200

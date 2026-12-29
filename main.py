@@ -7,14 +7,15 @@ from fastapi import (
     UploadFile
 )
 from fastapi.middleware.cors import CORSMiddleware
+from openai import OpenAIError
 
 from common.logger_config import logger
 from exceptions.custom_exceptions import AppException
 from exceptions.exception_handlers import app_exception_handler
 from extraction.lab_metric_extraction import process_uploaded_report
 from extraction.lab_repository import LabResultRepository
-from extraction.schema import ExtractedReport
-from llm.service import LLMClient
+from extraction.schema import LabValue
+from llm.service import LLMClient, MissingAPIKeyError
 from medpat.embeddings import EmbeddingModel
 from medpat.rag import (
     load_knowledge_base,
@@ -95,23 +96,10 @@ def health() -> dict[str, str]:
 async def upload_report(
         file: UploadFile = File(...)
 ) -> UploadReportResponse:
-    try:
-        report_text = extract_text_from_upload(
-            uploaded_file=file.file,
-            filename=file.filename,
-        )
-
-    except RuntimeError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=str(exc),
-        ) from exc
-
-    if not report_text.strip():
-        raise HTTPException(
-            status_code=422,
-            detail="Could not extract readable text from this file.",
-        )
+    report_text = extract_text_from_upload(
+        uploaded_file=file.file,
+        filename=file.filename,
+    )
 
     try:
         report = report_repository.save(
@@ -125,45 +113,53 @@ async def upload_report(
             detail=str(exc),
         ) from exc
 
-    #
-    # Extract lab values
-    #
-    processed_report = ExtractedReport(
-        results=[]
+    lab_values, extraction_error = extract_and_save_labs(
+        report.report_id, report_text
     )
-
-    try:
-
-        processed_report = process_uploaded_report(
-            report_text, llm
-        )
-
-        logger.info(
-            f"Extracted {len(processed_report.results)} lab values"
-        )
-
-        lab_result_repository.save_all(
-            report_id=report.report_id,
-            lab_values=processed_report.results,
-        )
-
-        for item in processed_report.results:
-            logger.info(
-                "Extracted lab value: %s",
-                item.model_dump()
-            )
-
-    except Exception as exc:
-
-        logger.info(
-            f"Lab extraction failed: {exc}"
-        )
 
     return UploadReportResponse(
         report_id=report.report_id,
         filename=report.filename,
-        extracted_values=processed_report.results
+        extracted_values=lab_values,
+        extraction_error=extraction_error,
     )
+
+
+def extract_and_save_labs(
+        report_id: str,
+        report_text: str,
+) -> tuple[list[LabValue], str | None]:
+    """Return the lab values, or none and a message for the user.
+
+    A failure here does not fail the upload: the report text is already saved
+    and can still be asked about.
+    """
+    # Errors other than OpenAI's can quote lab values, so only their type is
+    # logged.
+    try:
+        lab_values = process_uploaded_report(report_text, llm).results
+        lab_result_repository.save_all(
+            report_id=report_id,
+            lab_values=lab_values,
+        )
+    except MissingAPIKeyError as exc:
+        logger.error("Lab extraction failed: %s", exc)
+        return [], f"The lab values could not be read: {exc}"
+    except OpenAIError as exc:
+        logger.error("Lab extraction failed: %s: %s", type(exc).__name__, exc)
+        return [], (
+            "The lab values could not be read because the AI service did not "
+            "respond as expected. Please try again in a few minutes."
+        )
+    except Exception as exc:
+        logger.error("Lab extraction failed: %s", type(exc).__name__)
+        return [], (
+            "The lab values could not be read from this report. "
+            "Please try uploading it again."
+        )
+
+    logger.info("Extracted %s lab values", len(lab_values))
+    return lab_values, None
 
 
 @app.post(

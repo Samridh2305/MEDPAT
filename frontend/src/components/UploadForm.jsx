@@ -1,63 +1,84 @@
 import { useState } from "react";
 import api from "../api/medpatapi";
 
-function UploadForm({setReportData} ){
-    const [file, setFile] = useState(null);
-    const [loading, setLoading] = useState(false);
+// Keep in step with medpat/report_parser.py, which has the final say
+const FILE_TYPES = [".pdf", ".png", ".jpg", ".jpeg", ".txt"];
+const MAX_UPLOAD_MB = 10;
 
-    const handleUpload = async() =>{
-        if(!file){
-            alert("Please select a file");
-            return;
-        }
-        
-        const formData = new FormData()
+function fileProblem(file) {
+  if (!file) return "Choose a file first.";
 
-        formData.append("file", file);
+  if (!FILE_TYPES.some((type) => file.name.toLowerCase().endsWith(type))) {
+    return "This file type is not supported. Upload a PDF, PNG, JPG or TXT file.";
+  }
 
+  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+    return `This file is too large. The limit is ${MAX_UPLOAD_MB} MB.`;
+  }
 
-        try {
-            setLoading(true);
+  return "";
+}
 
-            const response = await api.post(
-                "/reports", 
-                formData
-            );
+function errorMessage(error) {
+  if (!error.response) return "Upload failed. Is the backend running?";
 
-            console.log(response.data);
+  const detail = error.response.data?.detail;
+  return typeof detail === "string" ? detail : "Upload failed. Please try again.";
+}
 
-            setReportData(response.data);
+function UploadForm({ setReportData }) {
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-            alert("Upload successful");     
-            
-        } catch (error) {
-            console.log(error);
+  const handleUpload = async () => {
+    const problem = fileProblem(file);
+    setError(problem);
+    if (problem) return;
 
-            alert("Upload failed");
-            
-        } finally {
-             setLoading(false);
-        }
-        
-    };
+    const formData = new FormData();
+    formData.append("file", file);
 
-    return (
-        <div>
-            <h2> Upload Report </h2>
+    try {
+      setLoading(true);
+      // Clear the previous report, so it is not mistaken for this one
+      setReportData(null);
 
-            <input type ="file"
-            onChange={(e) => setFile(e.target.files[0])}
-            />
+      const response = await api.post("/reports", formData);
 
-            <button onClick={handleUpload}
-            disabled={loading}
-            >
-               {
-               loading?"Uploading...": "Upload"
-               }
-            </button>
-        </div>
-    )
+      setReportData(response.data);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <h2>Upload Report</h2>
+
+      <p className="upload-hint">
+        PDF, PNG, JPG or TXT, up to {MAX_UPLOAD_MB} MB
+      </p>
+
+      <input
+        type="file"
+        aria-label="Report file"
+        accept={FILE_TYPES.join(",")}
+        onChange={(e) => {
+          setFile(e.target.files[0]);
+          setError("");
+        }}
+      />
+
+      <button onClick={handleUpload} disabled={loading}>
+        {loading ? "Uploading..." : "Upload"}
+      </button>
+
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </div>
+  );
 }
 
 export default UploadForm;

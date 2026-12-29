@@ -89,9 +89,12 @@ Response:
   "filename": "sample_cbc_report.txt",
   "extracted_values": [
     {"raw_name": "Glycated Hemoglobin", "normalized_name": "HbA1c", "value": 7.4, "unit": "%"}
-  ]
+  ],
+  "extraction_error": null
 }
 ```
+
+If the lab values cannot be read, the report is still saved and `extraction_error` says why. Files must be PDF, PNG, JPG or TXT, up to 10 MB. Others are rejected with a `detail` message: 413 (too large), 415 (wrong type), 422 (unreadable or no text) or 503 (Tesseract is not installed).
 
 ### Ask a question
 

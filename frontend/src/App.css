@@ -178,6 +178,12 @@ input[type="file"] {
   font-size: 16px;
 }
 
+.upload-hint {
+  margin-bottom: 10px;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
 .form-error {
   margin-top: 10px;
   color: #b91c1c;

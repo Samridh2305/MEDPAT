@@ -22,6 +22,8 @@ function App() {
   const [reportData, setReportData] = useState(null);
   const [prediction, setPrediction] = useState(null);
 
+  const hasLabs = reportData?.extracted_values.length > 0;
+
   const handleReportUpload = (data) => {
     setReportData(data);
     setPrediction(null);
@@ -49,6 +51,18 @@ function App() {
 
           <h2>Extracted Lab Values</h2>
 
+          {reportData.extraction_error ? (
+            <p className="form-error" role="alert">
+              {reportData.extraction_error}
+            </p>
+          ) : (
+            !hasLabs && (
+              <p className="prediction-note">
+                No lab values were found in this report.
+              </p>
+            )
+          )}
+
           <div className="labs-grid">
             {reportData.extracted_values?.map((lab, index) => (
               <div key={index} className="lab-card">
@@ -67,12 +81,16 @@ function App() {
 
           <QuestionForm reportId={reportData.report_id} />
 
-          <hr />
+          {hasLabs && (
+            <>
+              <hr />
 
-          <PredictionForm
-            reportId={reportData.report_id}
-            setPrediction={setPrediction}
-          />
+              <PredictionForm
+                reportId={reportData.report_id}
+                setPrediction={setPrediction}
+              />
+            </>
+          )}
 
           {prediction && (
             <div className="prediction-card">
